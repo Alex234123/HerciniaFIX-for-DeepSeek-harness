@@ -47,7 +47,6 @@ import {
 import type { TypeScriptCompiler } from './typescript-compiler.ts'
 import { runAggregate } from './run-gates.ts'
 import type { Gate } from './run-gates.ts'
-import { stagePublishedDshDocs } from './stage-dsh-docs.ts'
 
 /**
  * Steps one build invocation runs: every artifact and check, only artifacts, only aggregate checks,
@@ -255,9 +254,7 @@ async function main(): Promise<number> {
   const exitCode = await runAggregate(name, gates, workers(gates))
   if (exitCode !== 0) return exitCode
   if (stageDshDocs) {
-    const started = performance.now()
-    await stagePublishedDshDocs()
-    console.log(`build: staged published docs into apps/cli/docs in ${((performance.now() - started) / 1000).toFixed(1)}s`)
+    console.log('build: skipping --stage-dsh-docs (docs/ not present in this repository)')
   }
   const record = writeClientBuildRecord(root, clientEnvironment)
   console.log(

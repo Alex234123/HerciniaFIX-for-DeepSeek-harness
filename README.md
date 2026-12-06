@@ -89,7 +89,7 @@ All numbers below are real measured values from the isolated frozen environment 
 To build and launch **HerciniaFIX for DeepSeek harness** from source:
 
 ```sh
-git clone https://github.com/<your-account>/HerciniaFIX-for-DeepSeek-harness.git
+git clone https://github.com/Alex234123/HerciniaFIX-for-DeepSeek-harness.git
 cd HerciniaFIX-for-DeepSeek-harness
 pnpm install --frozen-lockfile
 pnpm run build:native-system
@@ -98,7 +98,7 @@ pnpm run build:web
 node apps/cli/lib/bin.js web --no-open
 ```
 
-The command starts the Web UI at `http://127.0.0.1:3080` by default (prints an authenticated localhost URL when `--no-open` is passed). See the upstream [Web UI guide](docs/user/guide/index.md) for usage details.
+The command starts the Web UI at `http://127.0.0.1:3080` by default (prints an authenticated localhost URL when `--no-open` is passed). See the upstream [Web UI guide](https://deepseek-harness.github.io/deepseek-harness/user/guide/) for usage details.
 
 ### Runtime Environment Switches
 
@@ -112,17 +112,11 @@ The command starts the Web UI at `http://127.0.0.1:3080` by default (prints an a
 - Follow upstream [DeepSeek Harness GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions) and plugin packaging conventions under the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic.
 - Follow upstream brand naming rules in [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) when distributing derivatives.
 
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
 ## Development
 
-Start with the [development guide](docs/development.md) and [architecture documentation](docs/architecture.md).
+See the upstream [DeepSeek Harness documentation](https://deepseek-harness.github.io/deepseek-harness/) for development and architecture details.
 
-`pnpm run dev:web` builds, serves, and rebuilds client bundles on source edits in one terminal, and `make help` lists the matching Make targets for Web and Desktop; the guide's application commands section owns the full table.
-
-For agents, follow [AGENTS.md](AGENTS.md).
+`pnpm run dev:web` builds, serves, and rebuilds client bundles on source edits in one terminal, and `make help` lists the matching Make targets for Web and Desktop.
 
 ## Citation
 

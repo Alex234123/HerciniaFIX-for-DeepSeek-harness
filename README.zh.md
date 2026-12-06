@@ -93,7 +93,7 @@ DeepSeek Harness 仍处于 _开发者预览_ 阶段，本项目将其上游底�
 如需从仓库源码构建并运行 **HerciniaFIX for DeepSeek harness**：
 
 ```sh
-git clone https://github.com/<your-account>/HerciniaFIX-for-DeepSeek-harness.git
+git clone https://github.com/Alex234123/HerciniaFIX-for-DeepSeek-harness.git
 cd HerciniaFIX-for-DeepSeek-harness
 pnpm install --frozen-lockfile
 pnpm run build:native-system
@@ -102,7 +102,7 @@ pnpm run build:web
 node apps/cli/lib/bin.js web --no-open
 ```
 
-该命令默认会在 `http://127.0.0.1:3080` 启动 Web UI（传入 `--no-open` 时会在终端打印带本地令牌的访问地址）。更多用法详见上游 [Web UI 指南](docs/user/guide/index.zh.md)。
+该命令默认会在 `http://127.0.0.1:3080` 启动 Web UI（传入 `--no-open` 时会在终端打印带本地令牌的访问地址）。更多用法详见上游 [Web UI 指南](https://deepseek-harness.github.io/deepseek-harness/user/guide/)。
 
 ### 运行时环境变量开关
 
@@ -116,17 +116,11 @@ node apps/cli/lib/bin.js web --no-open
 - 上游反馈讨论与插件生态规范请参考 [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions) 及 [`dsh-plugin`](https://github.com/topics/dsh-plugin) 话题约定。
 - 二次分发请遵循上游品牌资产规范 [BRAND_GUIDELINES.zh.md](BRAND_GUIDELINES.zh.md)。
 
-## 参与贡献
-
-参见 [CONTRIBUTING.md](CONTRIBUTING.zh.md)。
-
 ## 开发
 
-请先阅读[开发指南](docs/development.zh.md)与[架构文档](docs/architecture.zh.md)。
+开发指南与架构文档请参考上游 [DeepSeek Harness 文档](https://deepseek-harness.github.io/deepseek-harness/)。
 
-`pnpm run dev:web` 会在一个终端里完成构建、启动，并在源码修改时重建 client bundle；`make help` 列出 Web 与 Desktop 对应的 Make target。完整表格见开发指南的「应用命令」一节。
-
-面向 agent：请遵循 [AGENTS.md](AGENTS.md)。
+`pnpm run dev:web` 会在一个终端里完成构建、启动，并在源码修改时重建 client bundle；`make help` 列出 Web 与 Desktop 对应的 Make target。
 
 ## 引用
 

@@ -11,7 +11,6 @@
     "apps/web/tests/device-pairing.e2e.ts",
     "apps/web/tests/pairing-completion.e2e.ts",
     "apps/web/tests/pairing-recovery.e2e.ts",
-    "snapshots/session/headless.snapshot.ts",
     "apps/web/tests/remote-connection.e2e.ts",
     "apps/web/tests/remote-connection-fixture.ts",
     "apps/web/tests/home-whale.e2e.ts",
@@ -304,7 +303,6 @@
     "apps/desktop/native/**/*.ts",
     "apps/desktop/tests/**/*.ts",
     "apps/desktop-host/tests/**/*.ts",
-    "benchmarks/**/*.ts",
     "packages/*/*/tests/**/*.ts",
     // Vendor suites run under vitest, which never type-checks: these type tests
     // (`@ts-expect-error` on wrong element attributes, capability keys, …) only
@@ -316,19 +314,15 @@
     "packages/experimental/claude-code-mods/examples/*/index.ts",
     "packages/experimental/inspector/scripts/**/*.ts",
     "packages/llm/llm-pi-ai/scripts/**/*.ts",
-    "scripts/**/*.ts",
-    "website/**/*.ts",
-    "website/.vitepress/**/*.ts"
+    "scripts/**/*.ts"
   ],
-  // Under packages/client and benchmarks, a test file names the face it covers:
+  // Under packages/client, a test file names the face it covers:
   // `*.client.*` belongs to the Client aggregate, `*.host.spec.ts` to this one. The two
   // suffixes are mutually exclusive, so each aggregate excludes the other's
   // and the package test glob above needs no per-file entry.
   "exclude": [
     "apps/desktop/tests/keyboard.spec.ts",
     "packages/client/*/src/**",
-    "benchmarks/**/*.client.ts",
-    "benchmarks/**/*.client.tsx",
     "packages/*/*/tests/**/*.client.ts",
     "packages/*/*/tests/**/*.client.tsx",
     "packages/*/*/tests/**/*.client.spec.ts",

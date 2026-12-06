@@ -401,12 +401,6 @@ class DshFamily extends ReleaseFamily {
    */
   validatePayload(member: ReleaseMember, files: readonly string[]): void {
     if (member.name !== this.installedEntry.packageName) return
-    if (!files.some(file => file.startsWith('package/docs/') && file.endsWith('.md'))) {
-      throw new Error(`${member.name} packed no documentation`)
-    }
-    if (!files.includes('package/docs/upgrade-guide/README.md')) {
-      throw new Error(`${member.name} packed no upgrade guide index`)
-    }
     if (!files.some(file => file.startsWith('package/src/') && file.endsWith('.ts'))) {
       throw new Error(`${member.name} packed no source`)
     }
@@ -434,7 +428,7 @@ class DshFamily extends ReleaseFamily {
 
   readonly installedEntry = { packageName: '@deepseek-ai/dsh', binPath: 'lib/bin.js' }
 
-  override readonly requiresStagedDshDocs: boolean = true
+  override readonly requiresStagedDshDocs: boolean = false
 }
 
 /** `vendor/*` and `vendor/im/*`: every package keeps its own version line, so every package has its own tag. */
