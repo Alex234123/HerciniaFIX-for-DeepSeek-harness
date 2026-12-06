@@ -3,7 +3,7 @@ import { officePackageDirectories } from '../../../scripts/libreoffice-packages.
 import { sharedTextureAddonNames, verifySharedTextureAddons } from './verify-shared-texture.mjs'
 import { X509Certificate } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
@@ -217,6 +217,31 @@ export function createElectronBuilderConfig(
       if (resolvedPlatform === 'darwin' && update !== undefined) {
         await writeMacOSAppUpdateConfig(resourcesDir, resolveMacOSAppUpdateFeed(context.packager.config.publish),
           context.packager.appInfo.updaterCacheDirName)
+      }
+      if (packagesWindows) {
+        const licensesDir = join(context.appOutDir, 'licenses')
+        await mkdir(licensesDir, { recursive: true })
+        for (const licenseFile of ['LICENSE.electron.txt', 'LICENSES.chromium.html']) {
+          const sourceLicense = join(context.appOutDir, licenseFile)
+          await rename(sourceLicense, join(licensesDir, licenseFile)).catch((error) => {
+            if (error?.code !== 'ENOENT') throw error
+          })
+        }
+        const localesDir = join(context.appOutDir, 'locales')
+        const keptLocales = new Set([
+          'de.pak', 'en-GB.pak', 'en-US.pak', 'es-419.pak', 'es.pak',
+          'fr.pak', 'ja.pak', 'pt-BR.pak', 'pt-PT.pak', 'ru.pak',
+          'zh-CN.pak', 'zh-TW.pak',
+        ])
+        const entries = await readdir(localesDir, { withFileTypes: true }).catch((error) => {
+          if (error?.code === 'ENOENT') return []
+          throw error
+        })
+        await Promise.all(
+          entries
+            .filter(entry => entry.name.endsWith('.pak') && !keptLocales.has(entry.name))
+            .map(entry => rm(join(localesDir, entry.name), { force: true })),
+        )
       }
       await verifyDesktopRuntime(buildPaths.dsh, productVersion, { platform: resolvedPlatform, arch: resolvedArch })
       // Unsigned Windows builds skip electron-builder's afterSign hook.

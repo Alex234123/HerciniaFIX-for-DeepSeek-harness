@@ -15,9 +15,9 @@ body {
      模糊、更低透明度的柔光。默认色只声明在 body 上，让表面的重绑沿继承
      传给真正消费投影的后代。 */
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l4);
-  /* Blocking masks dim the page; menu backgrounds retain their blur. */
-  --dsw-mask-blur: none;
-  --dsw-menu-backdrop-filter: blur(28px) saturate(190%) brightness(1.03);
+  /* Blocking masks and menu materials use Liquid Glass vibrancy filters. */
+  --dsw-mask-blur: blur(12px) saturate(145%);
+  --dsw-menu-backdrop-filter: blur(32px) saturate(200%) brightness(1.04);
 }
 
 body[data-ds-dark-theme] [data-menu-material] {
@@ -32,11 +32,11 @@ body,
 body * {
   --dsw-elevation-stroke: 0 0 0 0.5px var(--dsw-elevation-stroke-color);
   --dsw-elevation-panel:
-    var(--dsw-elevation-stroke), 0 4px 14px 0 rgba(0, 0, 0, 0.06), 0 1px 3px 0 rgba(0, 0, 0, 0.04);
+    var(--dsw-elevation-stroke), 0 4px 14px 0 rgba(0, 0, 0, 0.06), 0 1px 3px 0 rgba(0, 0, 0, 0.04), inset 0 1px 0 0 var(--dsw-glass-rim-top);
   --dsw-elevation-prominent:
-    var(--dsw-elevation-stroke), 0 12px 32px 0 rgba(0, 0, 0, 0.11), 0 2px 8px 0 rgba(0, 0, 0, 0.05);
+    var(--dsw-elevation-stroke), 0 12px 32px 0 rgba(0, 0, 0, 0.11), 0 2px 8px 0 rgba(0, 0, 0, 0.05), inset 0 1px 0 0 var(--dsw-glass-rim-top);
   --dsw-elevation-soft:
-    var(--dsw-elevation-stroke), 0 6px 22px 0 rgba(0, 0, 0, 0.05), 0 1px 4px 0 rgba(0, 0, 0, 0.03);
+    var(--dsw-elevation-stroke), 0 6px 22px 0 rgba(0, 0, 0, 0.05), 0 1px 4px 0 rgba(0, 0, 0, 0.03), inset 0 1px 0 0 var(--dsw-glass-rim-top);
 }
 
 body[data-ds-dark-theme] {

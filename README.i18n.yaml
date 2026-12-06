@@ -9,23 +9,26 @@
   en: 100284d1afc9f9ee
   zh: a88c3cf0e53c5841
 /herciniafix-for-deepseek-harness/comparison-with-upstream:
-  en: 91dd6e76fa0ed983
-  zh: 61ef3f7da47bce56
+  en: 9a6699b37cc7a1d7
+  zh: f790ef9dc4f6bc8d
 /herciniafix-for-deepseek-harness/enhancements-and-changes:
   en: ed98a46d8ae6dbff
   zh: d8e6f5c2be5abcad
 /herciniafix-for-deepseek-harness/enhancements-and-changes/1-official-update-remote-config-telemetry-isolation:
-  en: b2e4fa5bb3ce2556
-  zh: 15f5b7289301e16e
-/herciniafix-for-deepseek-harness/enhancements-and-changes/2-macos-27-golden-gate-liquid-glass-visual-customization:
-  en: 84d68aa3a21814fc
-  zh: ce5d1266f0384c19
-/herciniafix-for-deepseek-harness/enhancements-and-changes/3-v8-profiled-hot-path-optimizations-benchmarks:
-  en: f73bd149d47167e7
-  zh: 0fb99551989eb43c
-/herciniafix-for-deepseek-harness/enhancements-and-changes/4-plugin-token-compatibility-guarantees:
-  en: 683df77a2b462209
-  zh: 2aba0f42a0de5b13
+  en: c39a4e9f64fc22d9
+  zh: 02ed18fb589338db
+/herciniafix-for-deepseek-harness/enhancements-and-changes/2-macos-27-golden-gate-liquid-glass-visual-spring-motion-customization:
+  en: e748a7874e9a2f1a
+  zh: f5d1039a6d939ce3
+/herciniafix-for-deepseek-harness/enhancements-and-changes/3-v8-profiled-startup-module-resolution-hot-path-optimizations:
+  en: 4a3b726f557742a8
+  zh: 770f3247d3c355ec
+/herciniafix-for-deepseek-harness/enhancements-and-changes/4-windows-desktop-installer-file-extraction-hygiene:
+  en: 607b168fff4423e5
+  zh: b683a004987fc271
+/herciniafix-for-deepseek-harness/enhancements-and-changes/5-plugin-token-compatibility-guarantees:
+  en: 68146b27d7815c82
+  zh: 5a421be238e53146
 /herciniafix-for-deepseek-harness/run:
   en: 4e0248e4c6474fc6
   zh: 5491f0aa70750247

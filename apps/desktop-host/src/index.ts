@@ -1,6 +1,13 @@
 /** Launch the Desktop profile through the Web application and report its URL to Electron. */
 
+import * as nodeModule from 'node:module'
 import { delimiter, isAbsolute, join } from 'node:path'
+
+try {
+  if (typeof nodeModule.enableCompileCache === 'function') nodeModule.enableCompileCache()
+} catch {
+  // Compile cache is an optional startup optimization.
+}
 import { parseArgs } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import type { PluginOperationRunId } from '@deepseek-ai/dsh-plugin-manager/diagnostic'

@@ -1,7 +1,14 @@
 /** Public dsh commands using the immutable runtime carried by the Desktop installation. */
 
+import * as nodeModule from 'node:module'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { runCli } from '@deepseek-ai/dsh/lib/bin.js'
+
+try {
+  if (typeof nodeModule.enableCompileCache === 'function') nodeModule.enableCompileCache()
+} catch {
+  // Compile cache is an optional startup optimization.
+}
 
 /**
  * Locate the archive containing a packaged runtime.

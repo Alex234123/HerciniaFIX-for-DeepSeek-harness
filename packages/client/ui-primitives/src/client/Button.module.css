@@ -13,11 +13,26 @@
   color: var(--dsw-alias-label-primary);
   background: transparent;
   padding: 0 14px;
+  transition:
+    background-color var(--ds-transition-duration-fast) var(--dsw-ease-fluid),
+    transform var(--ds-transition-duration-fast) var(--dsw-ease-spring);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.965);
 }
 
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .button:active:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
 }
 
 .md {
@@ -35,6 +50,7 @@
 
 .primary {
   background: var(--dsw-alias-button-primary-fill);
+  background-image: var(--dsw-glass-button-sheen);
   color: var(--dsw-alias-label-primary-foreground);
 }
 

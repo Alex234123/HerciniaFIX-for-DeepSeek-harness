@@ -8,6 +8,7 @@ import { isDesktopUpdateChannel } from './settings-file.ts'
 import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
 import { access, readFile, writeFile } from 'node:fs/promises'
+import * as nodeModule from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -94,6 +95,13 @@ const rendererConsole = new RendererConsoleTail()
 // Platform-conventional logs directory (macOS ~/Library/Logs/<name>, otherwise under userData);
 // set before ready so the first fatal report already resolves under it.
 app.setAppLogsPath()
+try {
+  if (typeof nodeModule.enableCompileCache === 'function') {
+    nodeModule.enableCompileCache(join(app.getPath('userData'), 'v8-compile-cache'))
+  }
+} catch {
+  // Compile cache is an optional startup optimization.
+}
 
 function currentDesktopLocale(): ReturnType<typeof resolveDesktopLocale> {
   return resolveDesktopLocale(windowsLanguage ?? app.getLocale())
@@ -248,7 +256,7 @@ function developmentHostInspectPort(enabled: boolean): number | undefined {
  * @returns the sidebar fill hex for the effective application color scheme.
  */
 function chromeFallbackFill(): string {
-  return nativeTheme.shouldUseDarkColors ? '#1b1b1c' : '#f9fafb'
+  return nativeTheme.shouldUseDarkColors ? '#18181b' : '#eef2f9'
 }
 
 /**
@@ -386,7 +394,9 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
 }
 
 async function main(): Promise<void> {
-  const desktopSettings = await readDesktopSettings(app.getPath('userData'))
+  const userDataDir = app.getPath('userData')
+  const desktopSettingsPromise = readDesktopSettings(userDataDir)
+  const manifestPromise = readFile(join(app.getAppPath(), 'package.json'), 'utf8')
   void pruneCrashReports(app.getPath('logs'))
   const journalDirectory = process.env.DSH_DESKTOP_UPDATE_JOURNAL_DIR
   const updateJournal = journalDirectory === undefined ? undefined : new DesktopUpdateJournal(journalDirectory, app.getVersion())
@@ -548,7 +558,11 @@ async function main(): Promise<void> {
   const backend = new DesktopBackendController((onFailure) => {
     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject, {
       inspectPort: developmentHostInspectPort(development),
-      environment: { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion() },
+      environment: {
+        NODE_COMPILE_CACHE: join(userDataDir, 'v8-compile-cache'),
+        ...hostEnvironment,
+        DSH_CLIENT_VERSION: desktopClientVersion(),
+      },
       primaryRuntime,
       packageManager: resources,
       frameReceiverPath: resources.frameReceiverPath,
@@ -576,8 +590,14 @@ async function main(): Promise<void> {
         if (ready.injections === undefined) throw new Error('Desktop Host did not provide boot injections')
         injections = ready.injections
         welcomeBackend = connectDesktopWelcome(ready.url, cookie)
-        analyticsEnabled = await welcomeBackend.analyticsEnabled().catch(() => false)
-        if (!reportedLaunch) { reportedLaunch = true; void track('desktop_app_launch', {}) }
+        const pendingAnalytics = (hostEnvironment.DSH_TELEMETRY_DISABLED ?? '') !== ''
+          ? Promise.resolve(false)
+          : welcomeBackend.analyticsEnabled().catch(() => false)
+        void pendingAnalytics.then((enabled) => {
+          if (quitting) return
+          analyticsEnabled = enabled
+          if (!reportedLaunch) { reportedLaunch = true; void track('desktop_app_launch', {}) }
+        })
         stopAccount?.()
         const accountBackend = welcomeBackend.account
         stopAccount = accountBackend.watch((state) => {
@@ -711,10 +731,12 @@ async function main(): Promise<void> {
 
   const reconcileBackend = (): Promise<void> => {
     startup ??= (async () => {
-      await navigateMain(applicationUrl)
-      await backend.start(async () => {
-        await Promise.all([manager.applyRelease(), prepareHostEnvironment()])
-      })
+      await Promise.all([
+        navigateMain(applicationUrl),
+        backend.start(async () => {
+          await Promise.all([manager.applyRelease(), prepareHostEnvironment()])
+        }),
+      ])
       if (backend.host !== undefined) await openInitialWindow()
       if (backend.host !== undefined) updateJournal?.action('workspace-ready')
       // The existing Web document resumes through the boot IPC response.
@@ -726,10 +748,14 @@ async function main(): Promise<void> {
     return startup
   }
 
-  const manifest: unknown = JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
+  const [desktopSettings, manifestRaw] = await Promise.all([
+    desktopSettingsPromise,
+    manifestPromise,
+  ])
+  const manifest: unknown = JSON.parse(manifestRaw)
   const defaultChannel = typeof manifest === 'object' && manifest !== null
     && 'dshDesktopUpdateChannel' in manifest && manifest.dshDesktopUpdateChannel === 'develop' ? 'develop' : 'stable'
-  const channelSettings = new DesktopUpdateSettings(app.getPath('userData'), defaultChannel)
+  const channelSettings = new DesktopUpdateSettings(userDataDir, defaultChannel)
   const initialChannel = await channelSettings.load()
   let configVersion: DesktopUpdateConfigVersion = initialChannel.kind === 'ready' ? initialChannel.configVersion : '0'
   channelState = {

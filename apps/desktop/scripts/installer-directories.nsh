@@ -121,8 +121,10 @@ Var dshRecoveryStopped
   SetOutPath $INSTDIR
   !insertmacro installApplicationFiles
   !ifdef DSH_SEVENZIP_LICENSE_DIR
+    SetOutPath "$INSTDIR\licenses"
     File /oname=7zip-installer-LICENSE.txt "${DSH_SEVENZIP_LICENSE_DIR}\LICENSE.txt"
     File /oname=7zip-installer-COPYING.txt "${DSH_SEVENZIP_LICENSE_DIR}\COPYING"
+    SetOutPath "$INSTDIR"
   !endif
   !ifdef UNINSTALLER_ICON
     File /oname=uninstallerIcon.ico "${UNINSTALLER_ICON}"
@@ -215,10 +217,48 @@ Function dshPromoteDirectories
   ClearErrors
 FunctionEnd
 
+!macro dshSweepStaleDirectories suffix
+  ${If} $dshFinalDirectory != ""
+    Push $0
+    Push $1
+    Push $2
+    Push $3
+    StrLen $2 $dshFinalDirectory
+    ${DoWhile} $2 > 0
+      IntOp $2 $2 - 1
+      StrCpy $3 $dshFinalDirectory 1 $2
+      ${If} $3 == "\"
+        ${ExitDo}
+      ${EndIf}
+    ${Loop}
+    ${If} $2 > 0
+      StrCpy $2 $dshFinalDirectory $2
+      FindFirst $0 $1 "$dshFinalDirectory${suffix}"
+      ${DoWhile} $1 != ""
+        ${If} $1 != "."
+        ${AndIf} $1 != ".."
+          RMDir /r "\\?\$2\$1"
+        ${EndIf}
+        FindNext $0 $1
+      ${Loop}
+      ${If} $0 != ""
+        FindClose $0
+      ${EndIf}
+    ${EndIf}
+    ClearErrors
+    Pop $3
+    Pop $2
+    Pop $1
+    Pop $0
+  ${EndIf}
+!macroend
+
 !macro dshFinishDirectories
   StrCpy $dshNewMoved ""
   ${If} $dshOldMoved == "1"
     RMDir /r "\\?\$dshOldDirectory"
     StrCpy $dshOldMoved ""
   ${EndIf}
+  !insertmacro dshSweepStaleDirectories ".new-*"
+  !insertmacro dshSweepStaleDirectories ".old-*"
 !macroend

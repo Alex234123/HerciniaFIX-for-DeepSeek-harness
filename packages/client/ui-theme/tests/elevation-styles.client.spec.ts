@@ -57,8 +57,8 @@ describe('elevation tokens', () => {
   })
 
   it('defines the translucent menu material for both palettes', () => {
-    expect(bodyOnly.get('--dsw-mask-blur')).toBe('none')
-    expect(bodyOnly.get('--dsw-menu-backdrop-filter')).toBe('blur(28px) saturate(190%) brightness(1.03)')
+    expect(bodyOnly.get('--dsw-mask-blur')).toBe('blur(12px) saturate(145%)')
+    expect(bodyOnly.get('--dsw-menu-backdrop-filter')).toBe('blur(32px) saturate(200%) brightness(1.04)')
     const platformRules = parseRules(platformCss)
     const value = (selector: string, token = '--dsw-menu-surface-fill'): string | undefined => platformRules
       .filter(rule => rule.selectors.includes(selector))

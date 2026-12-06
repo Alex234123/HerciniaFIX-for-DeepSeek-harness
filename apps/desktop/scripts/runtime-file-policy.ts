@@ -16,7 +16,10 @@ export function desktopRuntimeFileExclusion(
   if (parts.some(part => ['.bin', '.pnpm', '.modules.yaml', '.pnpm-workspace-state-v1.json'].includes(part))) {
     return 'package-manager metadata'
   }
-  const file = parts.at(-1)!
+  const file = parts.at(-1) ?? ''
+  if (file === '.DS_Store' || file === 'Thumbs.db' || /\.(?:ilk|tlog)$/u.test(file)) {
+    return 'operating-system or linker temporary file'
+  }
   if (/\.(?:[cm]?[jt]s|css)\.map$/u.test(file)) return 'source map'
   if (/\.d\.[cm]?ts$/u.test(file)) return 'TypeScript declaration'
   if (/\.tsbuildinfo$/u.test(file)) return 'TypeScript build cache'
@@ -24,6 +27,17 @@ export function desktopRuntimeFileExclusion(
   const nameParts = packageParts[0]?.startsWith('@') ? 2 : 1
   const name = packageParts.slice(0, nameParts).join('/')
   const entry = packageParts.slice(nameParts).join('/')
+  const targetTuple = `${target.platform}-${target.arch}`
+  if (name.startsWith('@esbuild/') && name !== `@esbuild/${targetTuple}`) {
+    return 'esbuild other platform'
+  }
+  if (name.startsWith('@img/sharp-')) {
+    const allowedSharp = name === `@img/sharp-${targetTuple}` || name === `@img/sharp-libvips-${targetTuple}`
+    if (!allowedSharp) return 'sharp other platform'
+  }
+  if (name.startsWith('@koromix/koffi-') && name !== `@koromix/koffi-${targetTuple}`) {
+    return 'Koffi other platform'
+  }
   if (name.startsWith('@deepseek-ai/libreoffice-kit-')) {
     if (name !== `@deepseek-ai/libreoffice-kit-${officeEngine}`) return 'LibreOffice other platform'
   }
@@ -40,7 +54,7 @@ export function desktopRuntimeFileExclusion(
   }
   if (name === 'node-pty' && entry.startsWith('prebuilds/')) {
     const platform = packageParts[nameParts + 1]
-    if (platform !== undefined && platform !== `${target.platform}-${target.arch}`) return 'node-pty other platform'
+    if (platform !== undefined && platform !== targetTuple) return 'node-pty other platform'
     if (file.endsWith('.pdb')) return 'node-pty debug symbols'
   }
   if (name === '@koromix/koffi-win32-x64' && entry === 'win32_x64/koffi.lib') return 'Koffi import library'

@@ -12,9 +12,11 @@
     'Liberation Mono', Courier, 'PingFang SC', 'Microsoft YaHei';
   --ds-font-family-code: var(--dsh-font-family-code-default);
   --ds-ease-in-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ds-transition-duration: 0.2s;
-  --ds-transition-duration-fast: 0.1s;
-  --ds-transition-duration-slow: 0.3s;
+  --dsw-ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.06);
+  --dsw-ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+  --ds-transition-duration: 0.22s;
+  --ds-transition-duration-fast: 0.14s;
+  --ds-transition-duration-slow: 0.34s;
   --dsw-radius-xs: 6px;
   --dsw-radius-sm: 10px;
   --dsw-radius-md: 14px;
@@ -31,6 +33,8 @@ body {
   --ds-font-family-code: var(--dsh-font-family-code, var(--dsh-font-family-code-default)), var(--dsh-font-family-code-default);
   --dsw-alias-settings-card-fill: var(--dsw-alias-bg-layer-2);
   --dsw-alias-settings-card-stroke: var(--dsw-alias-border-l4);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 [data-dsh-automatic-focus]:focus,

@@ -274,8 +274,17 @@ function profileChild(path: string, treePrefix: string): string {
   return treePrefix + (end < 0 ? rest : rest.slice(0, end))
 }
 
-function nativePackageDir(parent: string, name: string): string | undefined {
-  for (const searchPath of createRequire(parent).resolve.paths(name) as string[]) {
+function parentModuleDir(parent: string): string {
+  return parent.endsWith('/') || parent.endsWith('\\') ? parent : dirname(parent)
+}
+
+function nativePackageDir(
+  parent: string,
+  name: string,
+  nodeModulePaths: (directory: string) => readonly string[],
+): string | undefined {
+  if (isBuiltin(name)) return undefined
+  for (const searchPath of nodeModulePaths(parentModuleDir(parent))) {
     const candidate = join(searchPath, name)
     if (existsSync(join(candidate, 'package.json'))) return candidate
   }
@@ -463,6 +472,7 @@ class ResolutionRouter {
   private current: CompiledResolution
   private linkedTargets: Map<string, string>
   private readonly moved = new MovedDirectories()
+  private readonly selfReferenceByDir = new Map<string, string | false | null>()
 
   constructor(resolution: RuntimeResolution, private readonly nodeModulePaths: (directory: string) => string[]) {
     this.current = compileResolution(resolution)
@@ -520,6 +530,7 @@ class ResolutionRouter {
     for (const entry of next.entries.values()) current.push(entry.realDir)
     for (const root of successor.linkedRoots) current.push(root.realPath)
     this.moved.forget(current)
+    this.selfReferenceByDir.clear()
     this.current = next
   }
 
@@ -577,7 +588,13 @@ class ResolutionRouter {
     if (name === undefined) return undefined
 
     if (parentRoutes.selfReferenceName === undefined || !memo) {
-      parentRoutes.selfReferenceName = selfReferenceName(parent)
+      const parentDir = parentModuleDir(parent)
+      let selfName = memo ? this.selfReferenceByDir.get(parentDir) : undefined
+      if (selfName === undefined) {
+        selfName = selfReferenceName(parent)
+        if (memo) this.selfReferenceByDir.set(parentDir, selfName)
+      }
+      parentRoutes.selfReferenceName = selfName
     }
     if (parentRoutes.selfReferenceName === name || parentRoutes.selfReferenceName === null) {
       const state = { route: { kind: 'native' as const } }
@@ -590,7 +607,7 @@ class ResolutionRouter {
     const target = resolution.entries.get(name)
     const candidates: string[] = []
     const localSearchPaths: string[] = []
-    for (const searchPath of createRequire(parent).resolve.paths(name) as string[]) {
+    for (const searchPath of this.nodeModulePaths(parentModuleDir(parent))) {
       if (!searchPath.startsWith(layer.localPrefix)) break
       localSearchPaths.push(searchPath)
       const candidate = localPackageCandidate(searchPath, name, flavor)
@@ -753,7 +770,7 @@ class ResolutionRouter {
     } catch {
       return undefined
     }
-    const found = nativePackageDir(parent, name)
+    const found = nativePackageDir(parent, name, this.nodeModulePaths)
     if (state !== undefined && found !== undefined) state.packageDir = found
     return found
   }

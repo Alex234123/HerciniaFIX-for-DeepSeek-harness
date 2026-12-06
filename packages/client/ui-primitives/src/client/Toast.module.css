@@ -27,13 +27,14 @@
      light / bluish-750 dark), so the label and the action text below stay
      fixed instead of flipping with the theme. */
   background: var(--dsw-alias-toast-bg);
+  backdrop-filter: var(--dsw-glass-backdrop);
   color: var(--dsw-alias-toast-label);
   font-size: 14px;
   line-height: 22px;
-  box-shadow: var(--dsw-shadow-lv3);
+  box-shadow: var(--dsw-shadow-lv3), var(--dsw-glass-specular);
   transform: translateX(-50%);
   animation:
-    dsh-toast-in 160ms ease-out,
+    dsh-toast-in 240ms var(--dsw-ease-spring),
     dsh-toast-fade 1000ms ease var(--dsh-toast-hold, 3000ms) forwards;
 }
 
@@ -77,12 +78,12 @@
 @keyframes dsh-toast-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -6px);
+    transform: translate(-50%, -10px) scale(0.95);
   }
 
   to {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translate(-50%, 0) scale(1);
   }
 }
 

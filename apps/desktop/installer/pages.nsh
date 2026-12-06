@@ -246,6 +246,20 @@ Function InstallerBrowsePath
     nsDialogs::SelectFolderDialog "$(INSTALLER_CHOOSE_PATH)" "$InstallerPath"
     Pop $0
     ${If} $0 != "error"
+        ${If} $0 != ""
+            StrCpy $1 $0 "" -1
+            ${If} $1 == "\"
+                StrCpy $0 $0 -1
+            ${EndIf}
+            ${IfNot} ${FileExists} "$0\${APP_EXECUTABLE_FILENAME}"
+                StrCpy $1 $0 "" -12
+                StrCpy $2 $0 "" -17
+                ${If} $1 != "\HerciniaFIX"
+                ${AndIf} $2 != "\DeepSeek Harness"
+                    StrCpy $0 "$0\HerciniaFIX"
+                ${EndIf}
+            ${EndIf}
+        ${EndIf}
         ${NSD_SetText} $InstallerEdit "$0"
         Call InstallerValidateEditedPath
     ${EndIf}

@@ -165,3 +165,31 @@ it.each([
     expect(omitted === undefined).toBe(candidate === engine)
   }
 })
+
+it('excludes OS junk, linker artifacts, and non-target esbuild/sharp/koffi prebuild packages', () => {
+  const winTarget = { platform: 'win32', arch: 'x64' } as const
+  for (const excluded of [
+    'some-pkg/.DS_Store',
+    'some-pkg/assets/Thumbs.db',
+    'some-pkg/build/Release/native.ilk',
+    'some-pkg/build/obj/cl.command.1.tlog',
+    '@esbuild/darwin-arm64/bin/esbuild',
+    '@esbuild/linux-x64/bin/esbuild',
+    '@img/sharp-darwin-arm64/lib/sharp-darwin-arm64.node',
+    '@img/sharp-libvips-linux-x64/lib/libvips-cpp.so',
+    '@koromix/koffi-darwin-arm64/koffi.node',
+    '@koromix/koffi-linux-x64/koffi.node',
+    '@koromix/koffi-win32-x64/win32_x64/koffi.lib',
+  ]) {
+    expect(desktopRuntimeFileExclusion(excluded, winTarget, 'wasm'), excluded).toBeTypeOf('string')
+  }
+
+  for (const retained of [
+    '@esbuild/win32-x64/esbuild.exe',
+    '@img/sharp-win32-x64/lib/sharp-win32-x64.node',
+    '@img/sharp-libvips-win32-x64/lib/libvips-42.dll',
+    '@koromix/koffi-win32-x64/koffi.node',
+  ]) {
+    expect(desktopRuntimeFileExclusion(retained, winTarget, 'wasm'), retained).toBeUndefined()
+  }
+})

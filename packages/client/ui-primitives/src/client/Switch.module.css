@@ -14,10 +14,11 @@
   corner-shape: round;
   background: var(--dsw-alias-border-l3);
   cursor: pointer;
+  transition: background-color var(--ds-transition-duration) var(--dsw-ease-fluid);
 }
 
 .switch[aria-checked='true'] {
-  background: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-button-info-fill);
 }
 
 .switch:disabled {
@@ -37,7 +38,10 @@
   border-radius: 50%;
   corner-shape: round;
   background: var(--dsw-alias-label-primary-foreground);
-  transition: transform 120ms ease;
+  box-shadow: var(--dsw-shadow-lv1);
+  transition:
+    transform 240ms var(--dsw-ease-spring),
+    width var(--ds-transition-duration-fast) var(--dsw-ease-fluid);
 }
 
 .switch[aria-checked='false'] .thumb {
@@ -46,4 +50,11 @@
 
 .switch[aria-checked='true'] .thumb {
   transform: translateX(16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .thumb {
+    transition: none;
+  }
 }

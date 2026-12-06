@@ -42,9 +42,10 @@
   overflow: hidden;
   border: 0;
   border-radius: var(--dsw-radius-panel);
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-glass-surface-elevated);
+  backdrop-filter: var(--dsw-glass-backdrop);
   box-shadow: var(--dsw-elevation-prominent);
-  animation: modalEnter var(--ds-transition-duration) var(--ds-ease-in-out);
+  animation: modalDialogEnter var(--ds-transition-duration) var(--dsw-ease-spring);
 }
 
 @keyframes modalEnter {
@@ -52,8 +53,29 @@
   to { opacity: 1; }
 }
 
+@keyframes modalDialogEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .dialog {
+    background: var(--dsw-alias-bg-layer-2);
+    backdrop-filter: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .mask::after, .dialog { animation: none; }
+  .mask::after, .dialog, .close {
+    animation: none;
+    transition: none;
+  }
 }
 
 .dialog:focus {
@@ -112,12 +134,17 @@
   background: transparent;
   cursor: pointer;
   color: var(--dsw-alias-label-secondary);
+  transition: background-color var(--ds-transition-duration-fast) var(--dsw-ease-fluid), transform var(--ds-transition-duration-fast) var(--dsw-ease-spring);
 }
 
 @media (hover: hover) {
   .close:hover {
     background: var(--dsw-alias-interactive-bg-hover);
   }
+}
+
+.close:active {
+  transform: scale(0.92);
 }
 
 /* Description and body share the 332px content column (24px side pads). */
