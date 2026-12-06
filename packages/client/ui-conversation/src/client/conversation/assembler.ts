@@ -259,7 +259,16 @@ export class ConversationNodeAssembler implements ConversationViewSnapshotStore 
     this.revised.clear()
     this.dependents.clear()
     this.hasMore = hasMore
-    const sorted = [...entries].sort((left, right) => left.event.seq - right.event.seq)
+    let previousSeq = Number.NEGATIVE_INFINITY
+    let isSorted = true
+    for (const entry of entries) {
+      if (entry.event.seq < previousSeq) {
+        isSorted = false
+        break
+      }
+      previousSeq = entry.event.seq
+    }
+    const sorted = isSorted ? entries : [...entries].sort((left, right) => left.event.seq - right.event.seq)
     for (const entry of sorted) this.inputs.set(entry.event.seq, entry)
     this.locationIndex.rebuild(sorted)
     this.timelineDirty = true
@@ -559,12 +568,6 @@ export class ConversationNodeAssembler implements ConversationViewSnapshotStore 
     let startMatch: ConversationMatch | undefined
     let updateMatch: ConversationMatch | undefined
     let location: ConversationMatch['location'] | undefined
-    const matchFor = (role: ConversationMatch['role']): ConversationMatch => {
-      location ??= this.locationIndex.locationOf(event)
-      return role === 'start'
-        ? startMatch ??= conversationMatch(input, role, location)
-        : updateMatch ??= conversationMatch(input, role, location)
-    }
     const definitions = this.matchedDefinitions
     const results = this.matchedResults
     definitions.length = 0
@@ -615,7 +618,11 @@ export class ConversationNodeAssembler implements ConversationViewSnapshotStore 
         else if (secondTarget === undefined) secondTarget = target
         else (otherTargets ??= new Set()).add(target)
       }
-      publication = maximumPublication(publication, accept.call(this, definition, result.id, matchFor(result.role)))
+      location ??= this.locationIndex.locationOf(event)
+      const match = result.role === 'start'
+        ? startMatch ??= conversationMatch(input, result.role, location)
+        : updateMatch ??= conversationMatch(input, result.role, location)
+      publication = maximumPublication(publication, accept.call(this, definition, result.id, match))
     }
     const fallback = this.eventDefinitions.fallbackEntry()
     const target = fallback?.target
@@ -623,7 +630,11 @@ export class ConversationNodeAssembler implements ConversationViewSnapshotStore 
       && target !== firstTarget && target !== secondTarget && otherTargets?.has(target) !== true) {
       const result = fallback.match(event)
       if (result !== null) {
-        publication = maximumPublication(publication, accept.call(this, fallback, result.id, matchFor(result.role)))
+        location ??= this.locationIndex.locationOf(event)
+        const match = result.role === 'start'
+          ? startMatch ??= conversationMatch(input, result.role, location)
+          : updateMatch ??= conversationMatch(input, result.role, location)
+        publication = maximumPublication(publication, accept.call(this, fallback, result.id, match))
       }
     }
     return publication
@@ -658,17 +669,22 @@ export class ConversationNodeAssembler implements ConversationViewSnapshotStore 
     id: string,
     match: ConversationMatch,
   ): ConversationPublication {
-    const latest = this.contextsByKind.get(definition.kind)?.at(-1)
-    const key = latest?.id === id ? latest.key : conversationContextKey(definition.kind, id)
-    let context = this.contexts.get(key)
-    context ??= this.createContext(definition, id, key)
+    const contextsOfKind = this.contextsByKind.get(definition.kind)
+    const latest = contextsOfKind !== undefined && contextsOfKind.length > 0
+      ? contextsOfKind[contextsOfKind.length - 1]
+      : undefined
+    let context = latest !== undefined && latest.id === id ? latest : undefined
+    if (context === undefined) {
+      const key = conversationContextKey(definition.kind, id)
+      context = this.contexts.get(key) ?? this.createContext(definition, id, key)
+    }
     const starting = match.role === 'start' && context.start === undefined
-    const previous = context.matches.at(-1)
+    const previous = context.matches.length > 0 ? context.matches[context.matches.length - 1] : undefined
     if (previous !== undefined && previous.event.seq >= match.event.seq) {
-      throw new Error(`conversation Context ${key} received non-appended Match ${match.event.seq}`)
+      throw new Error(`conversation Context ${context.key} received non-appended Match ${match.event.seq}`)
     }
     if (starting && context.matches.length > 0) {
-      throw new Error(`conversation Context ${key} received an update before its start Match`)
+      throw new Error(`conversation Context ${context.key} received an update before its start Match`)
     }
     context.matches.push(match)
     if (starting) {

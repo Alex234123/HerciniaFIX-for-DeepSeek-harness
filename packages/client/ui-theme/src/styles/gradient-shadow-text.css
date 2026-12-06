@@ -17,7 +17,7 @@ body {
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l4);
   /* Blocking masks dim the page; menu backgrounds retain their blur. */
   --dsw-mask-blur: none;
-  --dsw-menu-backdrop-filter: blur(40px) saturate(150%);
+  --dsw-menu-backdrop-filter: blur(28px) saturate(190%) brightness(1.03);
 }
 
 body[data-ds-dark-theme] [data-menu-material] {
@@ -32,16 +32,16 @@ body,
 body * {
   --dsw-elevation-stroke: 0 0 0 0.5px var(--dsw-elevation-stroke-color);
   --dsw-elevation-panel:
-    var(--dsw-elevation-stroke), 0 3px 8px 0 rgba(0, 0, 0, 0.03), 0 0 16px 0 rgba(0, 0, 0, 0.02);
+    var(--dsw-elevation-stroke), 0 4px 14px 0 rgba(0, 0, 0, 0.06), 0 1px 3px 0 rgba(0, 0, 0, 0.04);
   --dsw-elevation-prominent:
-    var(--dsw-elevation-stroke), 0 3px 8px 0 rgba(0, 0, 0, 0.04), 0 0 20px 0 rgba(0, 0, 0, 0.05);
+    var(--dsw-elevation-stroke), 0 12px 32px 0 rgba(0, 0, 0, 0.11), 0 2px 8px 0 rgba(0, 0, 0, 0.05);
   --dsw-elevation-soft:
-    var(--dsw-elevation-stroke), 0 4px 16px 0 rgba(0, 0, 0, 0.03), 0 0 24px 0 rgba(0, 0, 0, 0.03);
+    var(--dsw-elevation-stroke), 0 6px 22px 0 rgba(0, 0, 0, 0.05), 0 1px 4px 0 rgba(0, 0, 0, 0.03);
 }
 
 body[data-ds-dark-theme] {
-  --dsw-linear-gradient-think: linear-gradient(180deg, #151517 20.19%, rgba(21, 21, 23, 0) 100%);
-  --dsw-linear-think-select: linear-gradient(180deg, #232325 20.19%, rgba(35, 35, 37, 0) 100%);
+  --dsw-linear-gradient-think: linear-gradient(180deg, #1c1c1e 20.19%, rgba(28, 28, 30, 0) 100%);
+  --dsw-linear-think-select: linear-gradient(180deg, #242428 20.19%, rgba(36, 36, 40, 0) 100%);
 }
 
 /* ---------- 字体 ---------- */

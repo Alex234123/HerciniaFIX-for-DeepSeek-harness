@@ -58,6 +58,7 @@ const SIMPLE_ESCAPES: Readonly<Record<string, string>> = {
 }
 
 const CONTENT_ESCAPE = /[\\\u0000-\u001f]/u
+const EMPTY_KEYS: readonly string[] = Object.freeze([])
 
 function isWhitespace(c: string): boolean {
   return c === ' ' || c === '\n' || c === '\r' || c === '\t'
@@ -111,8 +112,8 @@ export class PartialArguments {
   private chunks: string[] = []
   private object: Readonly<Record<string, JsonValue>> | undefined
   private sealed = false
-  // Scan progress, located fields, and remembered reads are caches over the source.
-  #ends: number[] = []
+  // Scan progress, located fields, and remembered reads are caches over the source, allocated on demand.
+  #ends: number[] | undefined
   #size = 0
   #consumed = 0
   #mode: Mode = 'root'
@@ -121,13 +122,13 @@ export class PartialArguments {
   #keyEscaped = false
   #key = ''
   #current: Entry | null = null
-  #nestedEnds: string[] = []
+  #nestedEnds: string[] | undefined
   #nestedInString = false
   #invalidAt: number | undefined
   #invalidValue = false
-  readonly #entries = new Map<string, Entry>()
-  readonly #order: string[] = []
-  readonly #reads = new Map<string, Read>()
+  #entries: Map<string, Entry> | undefined
+  #order: string[] | undefined
+  #reads: Map<string, Read> | undefined
 
   /** Whether this view rejects further appends; does not scan text or register reads. */
   get isSealed(): boolean {
@@ -149,7 +150,7 @@ export class PartialArguments {
     if (fragment.length === 0) return
     this.chunks.push(fragment)
     this.#size += fragment.length
-    this.#ends.push(this.#size)
+    ;(this.#ends ??= []).push(this.#size)
   }
 
   /**
@@ -165,7 +166,7 @@ export class PartialArguments {
       offset += chunk.length
     }
     this.chunks = text.length === 0 ? [] : [text]
-    this.#ends = text.length === 0 ? [] : [text.length]
+    this.#ends = text.length === 0 ? undefined : [text.length]
     this.sealed = true
     return this
   }
@@ -175,11 +176,12 @@ export class PartialArguments {
    * @returns whether any observed answer changed since its first read or the preceding refresh.
    */
   refresh(): boolean {
-    if (this.#reads.size === 0) return false
+    const reads = this.#reads
+    if (reads === undefined || reads.size === 0) return false
     this.scan()
     let changed = false
     let completions = false
-    for (const read of this.#reads.values()) {
+    for (const read of reads.values()) {
       if (read.completion) {
         completions = true
         continue
@@ -188,9 +190,9 @@ export class PartialArguments {
     }
     // Content reads can discover errors that change a field's completion answer.
     if (completions) {
-      for (const read of this.#reads.values()) if (read.completion) changed = this.refreshRead(read) || changed
+      for (const read of reads.values()) if (read.completion) changed = this.refreshRead(read) || changed
     }
-    if (this.sealed) this.#reads.clear()
+    if (this.sealed) reads.clear()
     return changed
   }
 
@@ -300,9 +302,10 @@ export class PartialArguments {
     this.scan()
     const result = read()
     if (!this.sealed) {
+      const reads = (this.#reads ??= new Map<string, Read>())
       const id = `${kind}/${key}`
-      if (!this.#reads.has(id)) {
-        this.#reads.set(id, {
+      if (!reads.has(id)) {
+        reads.set(id, {
           completion: kind === 'complete',
           answer: comparison === undefined ? read : () => comparison(read()),
           last: comparison === undefined ? result : comparison(result),
@@ -317,16 +320,16 @@ export class PartialArguments {
   }
 
   private keysNow(): readonly string[] {
-    return this.object === undefined ? this.#order : Object.keys(this.object)
+    return this.object === undefined ? (this.#order ?? EMPTY_KEYS) : Object.keys(this.object)
   }
 
   private hasNow(key: string): boolean {
-    return this.object === undefined ? this.#entries.has(key) : Object.hasOwn(this.object, key)
+    return this.object === undefined ? (this.#entries?.has(key) ?? false) : Object.hasOwn(this.object, key)
   }
 
   private completeNow(key: string): boolean {
     if (this.object !== undefined) return Object.hasOwn(this.object, key)
-    const entry = this.#entries.get(key)
+    const entry = this.#entries?.get(key)
     return entry !== undefined && entry.end >= 0
       && (entry.kind === 'string' ? entry.invalidAt === undefined : !entry.invalid)
   }
@@ -336,7 +339,7 @@ export class PartialArguments {
       const field = Object.hasOwn(this.object, key) ? this.object[key] : undefined
       return typeof field === 'string' ? field.length : undefined
     }
-    const entry = this.#entries.get(key)
+    const entry = this.#entries?.get(key)
     if (entry?.kind !== 'string') return undefined
     if (entry.text !== undefined && entry.text.at === entry.end) return entry.text.length
     const read = entry.length ??= { at: entry.start, length: 0, text: '' }
@@ -349,7 +352,7 @@ export class PartialArguments {
       const field = Object.hasOwn(this.object, key) ? this.object[key] : undefined
       return typeof field === 'string' ? field : undefined
     }
-    const entry = this.#entries.get(key)
+    const entry = this.#entries?.get(key)
     if (entry?.kind !== 'string') return undefined
     if (entry.text === undefined && entry.end >= 0 && entry.needsDecoding && entry.invalidAt === undefined) {
       let text: string | undefined
@@ -370,7 +373,7 @@ export class PartialArguments {
       const field = Object.hasOwn(this.object, key) ? this.object[key] : undefined
       return typeof field === 'string' ? field.slice(0, maxLength) : undefined
     }
-    const entry = this.#entries.get(key)
+    const entry = this.#entries?.get(key)
     if (entry?.kind !== 'string') return undefined
     const prefixes = entry.prefixes ??= new Map<number, StringRead>()
     let read = prefixes.get(maxLength)
@@ -388,7 +391,7 @@ export class PartialArguments {
       const field = this.object[key]
       return typeof field === 'string' ? undefined : field
     }
-    const entry = this.#entries.get(key)
+    const entry = this.#entries?.get(key)
     if (entry?.kind !== 'value' || entry.end < 0 || entry.invalid) return undefined
     if (entry.parsed === undefined) {
       try {
@@ -403,11 +406,13 @@ export class PartialArguments {
   }
 
   private chunkAt(at: number): number {
+    const ends = this.#ends
+    if (ends === undefined) return 0
     let low = 0
-    let high = this.#ends.length
+    let high = ends.length
     while (low < high) {
       const mid = (low + high) >>> 1
-      if ((this.#ends[mid] as number) <= at) low = mid + 1
+      if ((ends[mid] as number) <= at) low = mid + 1
       else high = mid
     }
     return low
@@ -416,13 +421,15 @@ export class PartialArguments {
   /** Materialize only a requested range, never the cumulative source. */
   private slice(start: number, end: number): string {
     if (start >= end) return ''
+    const ends = this.#ends
+    if (ends === undefined) return ''
     const first = this.chunkAt(start)
     const last = this.chunkAt(end - 1)
-    const base = first === 0 ? 0 : this.#ends[first - 1] as number
+    const base = first === 0 ? 0 : ends[first - 1] as number
     if (first === last) return (this.chunks[first] as string).slice(start - base, end - base)
     const parts = [(this.chunks[first] as string).slice(start - base)]
     for (let i = first + 1; i < last; i++) parts.push(this.chunks[i] as string)
-    parts.push((this.chunks[last] as string).slice(0, end - (this.#ends[last - 1] as number)))
+    parts.push((this.chunks[last] as string).slice(0, end - (ends[last - 1] as number)))
     return parts.join('')
   }
 
@@ -442,9 +449,10 @@ export class PartialArguments {
       read.length += length
       return
     }
+    const ends = this.#ends ?? []
     let chunkIndex = this.chunkAt(read.at)
     while (read.at < end && read.length < limit) {
-      const base = chunkIndex === 0 ? 0 : this.#ends[chunkIndex - 1] as number
+      const base = chunkIndex === 0 ? 0 : ends[chunkIndex - 1] as number
       const chunk = this.chunks[chunkIndex] as string
       const remaining = chunk.slice(read.at - base, Math.min(chunk.length, end - base))
       const boundary = remaining.search(CONTENT_ESCAPE)
@@ -481,16 +489,18 @@ export class PartialArguments {
       if (materialize) read.text += decoded
       read.length++
       read.at += width
-      while (chunkIndex < this.chunks.length && read.at >= (this.#ends[chunkIndex] as number)) chunkIndex++
+      while (chunkIndex < this.chunks.length && read.at >= (ends[chunkIndex] as number)) chunkIndex++
     }
   }
 
   /** Locate new field ranges without decoding or parsing their contents. */
   private scan(): void {
     if (this.object !== undefined || this.#consumed === this.#size) return
+    const ends = this.#ends
+    if (ends === undefined) return
     for (let i = this.chunkAt(this.#consumed); i < this.chunks.length && this.#invalidAt === undefined; i++) {
       const pending = this.chunks[i] as string
-      const base = i === 0 ? 0 : this.#ends[i - 1] as number
+      const base = i === 0 ? 0 : ends[i - 1] as number
       for (let index = this.#consumed - base; index < pending.length && this.#mode !== 'invalid'; index++) {
         if (this.#mode === 'string' || (this.#mode === 'nested' && this.#nestedInString)) {
           const end = this.stringBoundary(pending, index)
@@ -608,8 +618,9 @@ export class PartialArguments {
   }
 
   private open(entry: Entry): void {
-    if (!this.#entries.has(this.#key)) this.#order.push(this.#key)
-    this.#entries.set(this.#key, entry)
+    const entries = (this.#entries ??= new Map<string, Entry>())
+    if (!entries.has(this.#key)) (this.#order ??= []).push(this.#key)
+    entries.set(this.#key, entry)
     this.#current = entry
   }
 
@@ -648,10 +659,11 @@ export class PartialArguments {
       return
     }
     if (c === '"') { this.#nestedInString = true; return }
-    if (c === '{' || c === '[') { this.#nestedEnds.push(c === '{' ? '}' : ']'); return }
+    const nestedEnds = (this.#nestedEnds ??= [])
+    if (c === '{' || c === '[') { nestedEnds.push(c === '{' ? '}' : ']'); return }
     if (c === '}' || c === ']') {
-      if (this.#nestedEnds.pop() !== c) { this.fail(); return }
-      if (this.#nestedEnds.length === 0) {
+      if (nestedEnds.pop() !== c) { this.fail(); return }
+      if (nestedEnds.length === 0) {
         this.closeValue(at + 1)
         this.#mode = 'comma-or-end'
       }

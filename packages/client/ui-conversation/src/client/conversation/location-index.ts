@@ -112,9 +112,9 @@ class MutableLocationDataStore {
 }
 
 interface Coordinates {
-  readonly turn?: number
-  readonly step?: number
-  readonly session?: true
+  readonly turn?: number | undefined
+  readonly step?: number | undefined
+  readonly session?: true | undefined
   location: ConversationLocation | undefined
 }
 
@@ -192,6 +192,10 @@ export class ConversationLocationIndex {
   private readonly changedTurns = new Set<number>()
   private currentTurn: number | undefined
   private currentStep: number | undefined
+  private readonly turnLocationCache = new WeakMap<TurnLocation, ConversationLocation>()
+  private readonly stepLocationCache = new WeakMap<StepLocation, ConversationLocation>()
+  private lastIndexedTurn: number | undefined
+  private lastIndexedSeqs: Set<number> | undefined
 
   /**
    * Return the current reference-stable timeline.
@@ -289,69 +293,95 @@ export class ConversationLocationIndex {
     let currentTurn: number | undefined
     let currentStep: number | undefined
 
+    let lastTurnDraft: TurnDraft | undefined
+    let lastStepDraft: StepDraft | undefined
     const turnDraft = (turn: number, seq: number): TurnDraft => {
-      let draft = turns.get(turn)
+      let draft = lastTurnDraft?.turn === turn ? lastTurnDraft : turns.get(turn)
       if (draft === undefined) {
         draft = { turn, firstSeq: seq, steps: new Map() }
         turns.set(turn, draft)
-      } else {
-        draft.firstSeq = Math.min(draft.firstSeq, seq)
+      } else if (seq < draft.firstSeq) {
+        draft.firstSeq = seq
       }
+      lastTurnDraft = draft
       return draft
     }
     const stepDraft = (turn: number, step: number, seq: number): StepDraft => {
+      if (lastStepDraft?.turn === turn && lastStepDraft.step === step) {
+        if (seq < lastStepDraft.firstSeq) lastStepDraft.firstSeq = seq
+        return lastStepDraft
+      }
       const owner = turnDraft(turn, seq)
       let draft = owner.steps.get(step)
       if (draft === undefined) {
         draft = { turn, step, firstSeq: seq }
         owner.steps.set(step, draft)
-      } else {
-        draft.firstSeq = Math.min(draft.firstSeq, seq)
+      } else if (seq < draft.firstSeq) {
+        draft.firstSeq = seq
       }
+      lastStepDraft = draft
       return draft
     }
 
     for (const { event } of entries) {
-      const explicit = payloadCoordinates(event)
-      if (event.type === 'turn/start') {
+      const data = event.data as unknown as { turn?: unknown; step?: unknown }
+      const isSession = data.turn === null
+      const explicitTurn = !isSession && Number.isSafeInteger(data.turn) && (data.turn as number) >= 0
+        ? data.turn as number
+        : undefined
+      const explicitStep = !isSession && Number.isSafeInteger(data.step) && (data.step as number) >= 0
+        ? data.step as number
+        : undefined
+      const type = event.type
+      if (type === 'turn/start') {
         currentTurn = event.data.turn
         currentStep = undefined
       }
-      if (event.type === 'step/start') {
+      if (type === 'step/start') {
         currentTurn = event.data.turn
         currentStep = event.data.step
       }
-      if (explicit.session !== true && explicit.turn !== undefined) {
-        if (currentTurn !== explicit.turn) currentStep = undefined
-        currentTurn = explicit.turn
-        if (explicit.step !== undefined) currentStep = explicit.step
+      if (!isSession && explicitTurn !== undefined) {
+        if (currentTurn !== explicitTurn) currentStep = undefined
+        currentTurn = explicitTurn
+        if (explicitStep !== undefined) currentStep = explicitStep
       }
-      const turn = explicit.session === true ? undefined : explicit.turn ?? currentTurn
-      const step = explicit.session === true || event.type === 'turn/start' || event.type === 'turn/end'
+      const turn = isSession ? undefined : explicitTurn ?? currentTurn
+      const step = isSession || type === 'turn/start' || type === 'turn/end'
         ? undefined
-        : explicit.step ?? (turn === currentTurn ? currentStep : undefined)
-      coordinates.set(event.seq, {
-        ...turn === undefined ? {} : { turn },
-        ...turn === undefined || step === undefined ? {} : { step },
-        location: undefined,
-      })
-      if (turn !== undefined) turnDraft(turn, event.seq)
-      if (turn !== undefined && step !== undefined) stepDraft(turn, step, event.seq)
+        : explicitStep ?? (turn === currentTurn ? currentStep : undefined)
+      const effectiveStep = turn === undefined ? undefined : step
+      coordinates.set(event.seq, { turn, step: effectiveStep, location: undefined })
+      if (turn !== undefined) {
+        if (type === 'turn/start') {
+          turnDraft(turn, event.seq).start = event
+        } else if (type === 'turn/end') {
+          turnDraft(turn, event.seq).end = event
+        } else if (effectiveStep === undefined) {
+          turnDraft(turn, event.seq)
+        } else if (type === 'step/start') {
+          stepDraft(turn, effectiveStep, event.seq).start = event
+        } else if (type === 'step/end') {
+          stepDraft(turn, effectiveStep, event.seq).end = event
+        } else {
+          stepDraft(turn, effectiveStep, event.seq)
+        }
+      }
 
-      if (event.type === 'turn/start') {
+      if (type === 'turn/start' && turn !== event.data.turn) {
         turnDraft(event.data.turn, event.seq).start = event
-      } else if (event.type === 'turn/end') {
+      } else if (type === 'turn/end' && turn !== event.data.turn) {
         turnDraft(event.data.turn, event.seq).end = event
-      } else if (event.type === 'step/start') {
+      } else if (type === 'step/start' && (turn !== event.data.turn || effectiveStep !== event.data.step)) {
         stepDraft(event.data.turn, event.data.step, event.seq).start = event
-      } else if (event.type === 'step/end') {
+      } else if (type === 'step/end' && (turn !== event.data.turn || effectiveStep !== event.data.step)) {
         stepDraft(event.data.turn, event.data.step, event.seq).end = event
       }
 
-      if (event.type === 'step/end' && currentTurn === event.data.turn && currentStep === event.data.step) {
+      if (type === 'step/end' && currentTurn === event.data.turn && currentStep === event.data.step) {
         currentStep = undefined
       }
-      if (event.type === 'turn/end' && currentTurn === event.data.turn) {
+      if (type === 'turn/end' && currentTurn === event.data.turn) {
         currentTurn = undefined
         currentStep = undefined
       }
@@ -416,21 +446,26 @@ export class ConversationLocationIndex {
     }
     this.coordinates = coordinates
     this.seqsByTurn = new Map()
-    for (const { event } of entries) {
-      const coordinates = this.coordinates.get(event.seq) as Coordinates
-      if (coordinates.turn !== undefined) this.indexTurnSeq(coordinates.turn, event.seq)
-      coordinates.location = this.resolve(event.seq)
-    }
+    this.lastIndexedTurn = undefined
+    this.lastIndexedSeqs = undefined
     this.currentTurn = currentTurn
     this.currentStep = currentStep
 
     const changed = new Set<number>()
-    for (const { event } of entries) {
-      if (!sameLocation(
-        previousCoordinates.get(event.seq)?.location,
-        this.coordinates.get(event.seq)?.location,
-      )) {
-        changed.add(event.seq)
+    if (previousCoordinates.size === 0) {
+      for (const [seq, coord] of coordinates) {
+        if (coord.turn !== undefined) this.indexTurnSeq(coord.turn, seq)
+        coord.location = this.resolveCoordinates(coord.turn, coord.step)
+        changed.add(seq)
+      }
+      return changed
+    }
+    for (const [seq, coord] of coordinates) {
+      if (coord.turn !== undefined) this.indexTurnSeq(coord.turn, seq)
+      const next = this.resolveCoordinates(coord.turn, coord.step)
+      coord.location = next
+      if (!sameLocation(previousCoordinates.get(seq)?.location, next)) {
+        changed.add(seq)
       }
     }
     return changed
@@ -537,26 +572,29 @@ export class ConversationLocationIndex {
    * @param event - contiguous appended event.
    */
   appendNonBoundary(event: SessionEventLike): void {
-    const explicit = payloadCoordinates(event)
-    if (explicit.session === true) {
-      this.coordinates.set(event.seq, { location: SESSION_LOCATION })
+    const data = event.data as unknown as { turn?: unknown; step?: unknown }
+    if (data.turn === null) {
+      this.coordinates.set(event.seq, { turn: undefined, step: undefined, location: SESSION_LOCATION })
       return
     }
-    if (explicit.turn !== undefined) {
-      if (this.currentTurn !== explicit.turn) this.currentStep = undefined
-      this.currentTurn = explicit.turn
-      if (explicit.step !== undefined) this.currentStep = explicit.step
+    const explicitTurn = Number.isSafeInteger(data.turn) && (data.turn as number) >= 0
+      ? data.turn as number
+      : undefined
+    const explicitStep = Number.isSafeInteger(data.step) && (data.step as number) >= 0
+      ? data.step as number
+      : undefined
+    if (explicitTurn !== undefined) {
+      if (this.currentTurn !== explicitTurn) this.currentStep = undefined
+      this.currentTurn = explicitTurn
+      if (explicitStep !== undefined) this.currentStep = explicitStep
     }
-    const turn = explicit.turn ?? this.currentTurn
-    const step = explicit.step ?? (turn === this.currentTurn ? this.currentStep : undefined)
-    const coordinates: Coordinates = explicit.turn !== undefined && explicit.step !== undefined ? explicit : {
-      ...turn === undefined ? {} : { turn },
-      ...turn === undefined || step === undefined ? {} : { step },
-      location: undefined,
-    }
-    this.coordinates.set(event.seq, coordinates)
+    const turn = explicitTurn ?? this.currentTurn
+    const step = turn === undefined
+      ? undefined
+      : explicitStep ?? (turn === this.currentTurn ? this.currentStep : undefined)
+    const location = this.resolveCoordinates(turn, step)
+    this.coordinates.set(event.seq, { turn, step, location })
     if (turn !== undefined) this.indexTurnSeq(turn, event.seq)
-    coordinates.location = this.resolve(event.seq)
   }
 
   /**
@@ -569,7 +607,13 @@ export class ConversationLocationIndex {
       if (turn !== undefined) {
         const seqs = this.seqsByTurn.get(turn)
         seqs?.delete(event.seq)
-        if (seqs?.size === 0) this.seqsByTurn.delete(turn)
+        if (seqs?.size === 0) {
+          this.seqsByTurn.delete(turn)
+          if (this.lastIndexedTurn === turn) {
+            this.lastIndexedTurn = undefined
+            this.lastIndexedSeqs = undefined
+          }
+        }
       }
       this.coordinates.delete(event.seq)
     }
@@ -593,11 +637,17 @@ export class ConversationLocationIndex {
   }
 
   private indexTurnSeq(turn: number, seq: number): void {
+    if (this.lastIndexedTurn === turn && this.lastIndexedSeqs !== undefined) {
+      this.lastIndexedSeqs.add(seq)
+      return
+    }
     let current = this.seqsByTurn.get(turn)
     if (current === undefined) {
       current = new Set<number>()
       this.seqsByTurn.set(turn, current)
     }
+    this.lastIndexedTurn = turn
+    this.lastIndexedSeqs = current
     current.add(seq)
   }
 
@@ -636,12 +686,29 @@ export class ConversationLocationIndex {
 
   private resolve(seq: number): ConversationLocation {
     const coordinates = this.coordinates.get(seq)
-    if (coordinates?.turn === undefined) return SESSION_LOCATION
-    const turn = this.timeline.turns.get(coordinates.turn)
+    return this.resolveCoordinates(coordinates?.turn, coordinates?.step)
+  }
+
+  private resolveCoordinates(turnNumber: number | undefined, stepNumber: number | undefined): ConversationLocation {
+    if (turnNumber === undefined) return SESSION_LOCATION
+    const turn = this.timeline.turns.get(turnNumber)
     if (turn === undefined) return UNRESOLVED_LOCATION
-    if (coordinates.step === undefined) return { kind: 'turn', turn }
-    const step = this.stepsByTurn.get(coordinates.turn)?.get(coordinates.step)
-    return step === undefined ? { kind: 'turn', turn } : { kind: 'step', turn, step }
+    if (stepNumber !== undefined) {
+      const step = this.stepsByTurn.get(turnNumber)?.get(stepNumber)
+      if (step !== undefined) {
+        let cached = this.stepLocationCache.get(step)
+        if (cached !== undefined && cached.kind === 'step' && cached.turn === turn) return cached
+        cached = { kind: 'step', turn, step }
+        this.stepLocationCache.set(step, cached)
+        return cached
+      }
+    }
+    let cached = this.turnLocationCache.get(turn)
+    if (cached === undefined) {
+      cached = { kind: 'turn', turn }
+      this.turnLocationCache.set(turn, cached)
+    }
+    return cached
   }
 }
 

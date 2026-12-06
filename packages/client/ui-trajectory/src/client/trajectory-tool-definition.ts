@@ -143,24 +143,36 @@ function childResult(
 function acceptsEdge(state: ToolState, parent: string, child: string): boolean {
   const tree = state.tree
   if (parent === child || tree.parents.has(child)) return false
-  let cursor: string | undefined = parent
-  let parentDepth = 0
-  const ancestors = new Set<string>()
-  while (cursor !== undefined) {
-    if (cursor === child || ancestors.has(cursor)) return false
-    ancestors.add(cursor)
-    parentDepth++
-    cursor = tree.parents.get(cursor)
+  const childChildren = tree.children.get(child)
+  if (!tree.parents.has(parent) && (childChildren === undefined || childChildren.length === 0)) {
+    return true
   }
-  const pending = [{ callId: child, depth: 1 }]
-  const descendants = new Set<string>()
+  let parentDepth = 0
+  if (!tree.parents.has(parent)) {
+    parentDepth = 1
+  } else {
+    let cursor: string | undefined = parent
+    const ancestors = new Set<string>()
+    while (cursor !== undefined) {
+      if (cursor === child || ancestors.has(cursor)) return false
+      ancestors.add(cursor)
+      parentDepth++
+      cursor = tree.parents.get(cursor)
+    }
+  }
   let subtreeDepth = 0
-  for (const candidate of pending) {
-    if (descendants.has(candidate.callId)) return false
-    descendants.add(candidate.callId)
-    subtreeDepth = Math.max(subtreeDepth, candidate.depth)
-    for (const nested of tree.children.get(candidate.callId) ?? []) {
-      pending.push({ callId: nested, depth: candidate.depth + 1 })
+  if (childChildren === undefined || childChildren.length === 0) {
+    subtreeDepth = 1
+  } else {
+    const pending = [{ callId: child, depth: 1 }]
+    const descendants = new Set<string>()
+    for (const candidate of pending) {
+      if (descendants.has(candidate.callId)) return false
+      descendants.add(candidate.callId)
+      subtreeDepth = Math.max(subtreeDepth, candidate.depth)
+      for (const nested of tree.children.get(candidate.callId) ?? []) {
+        pending.push({ callId: nested, depth: candidate.depth + 1 })
+      }
     }
   }
   return parentDepth + subtreeDepth <= MAX_DEPTH
@@ -209,13 +221,22 @@ function projectCall(
   const block = state.tree.calls.get(callId)
   if (block === undefined) return undefined
   if (visited.has(callId) || depth > MAX_DEPTH) return { ...block, subCalls: [] }
-  const nextVisited = new Set(visited)
-  nextVisited.add(callId)
-  const subCalls = (state.tree.children.get(callId) ?? [])
-    .flatMap((childId) => {
-      const child = projectCall(state, childId, interruptedAt, nextVisited, depth + 1)
-      return child === undefined ? [] : [child]
-    })
+  const childIds = state.tree.children.get(callId)
+  let subCalls: ToolCallBlock[]
+  if (childIds === undefined || childIds.length === 0) {
+    subCalls = []
+  } else {
+    subCalls = []
+    visited.add(callId)
+    try {
+      for (const childId of childIds) {
+        const child = projectCall(state, childId, interruptedAt, visited, depth + 1)
+        if (child !== undefined) subCalls.push(child)
+      }
+    } finally {
+      visited.delete(callId)
+    }
+  }
   if ('kind' in block || interruptedAt === undefined) return { ...block, subCalls }
   return {
     kind: 'tool-result',

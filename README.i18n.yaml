@@ -2,33 +2,51 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
-/deepseek-harness:
-  en: f68c4f080ce55ff2
-  zh: 88a76d7f7f0b260e
-/deepseek-harness/developer-preview:
-  en: 4ef4d8a71ac143f0
-  zh: 1bfc3149ba8e5543
-/deepseek-harness/run:
+/herciniafix-for-deepseek-harness:
+  en: edc4b066caa6ca30
+  zh: 9291ebe12ebd6347
+/herciniafix-for-deepseek-harness/developer-preview:
+  en: 100284d1afc9f9ee
+  zh: a88c3cf0e53c5841
+/herciniafix-for-deepseek-harness/comparison-with-upstream:
+  en: 91dd6e76fa0ed983
+  zh: 61ef3f7da47bce56
+/herciniafix-for-deepseek-harness/enhancements-and-changes:
+  en: ed98a46d8ae6dbff
+  zh: d8e6f5c2be5abcad
+/herciniafix-for-deepseek-harness/enhancements-and-changes/1-official-update-remote-config-telemetry-isolation:
+  en: b2e4fa5bb3ce2556
+  zh: 15f5b7289301e16e
+/herciniafix-for-deepseek-harness/enhancements-and-changes/2-macos-27-golden-gate-liquid-glass-visual-customization:
+  en: 84d68aa3a21814fc
+  zh: ce5d1266f0384c19
+/herciniafix-for-deepseek-harness/enhancements-and-changes/3-v8-profiled-hot-path-optimizations-benchmarks:
+  en: f73bd149d47167e7
+  zh: 0fb99551989eb43c
+/herciniafix-for-deepseek-harness/enhancements-and-changes/4-plugin-token-compatibility-guarantees:
+  en: 683df77a2b462209
+  zh: 2aba0f42a0de5b13
+/herciniafix-for-deepseek-harness/run:
   en: 4e0248e4c6474fc6
-  zh: eb2fb8d78c7d6bc0
-/deepseek-harness/run/run-from-npm:
-  en: e22005cd42e6cbad
-  zh: 0f536f4208df1d60
-/deepseek-harness/run/run-from-source:
-  en: 819e3f7c144d0d64
-  zh: de815f040975dba7
-/deepseek-harness/community-and-support:
-  en: 20acf6451fdc869b
-  zh: d06246dd019ecef7
-/deepseek-harness/contributing:
+  zh: 5491f0aa70750247
+/herciniafix-for-deepseek-harness/run/run-from-source:
+  en: b9cd2e6863657615
+  zh: ecf8ff954d2b19fc
+/herciniafix-for-deepseek-harness/run/runtime-environment-switches:
+  en: 5ddb6e05584ec51b
+  zh: 4d0c890201ddc511
+/herciniafix-for-deepseek-harness/community-and-support:
+  en: 91921044819b5bcf
+  zh: 50de30af1bb59a6a
+/herciniafix-for-deepseek-harness/contributing:
   en: cabc2d3e9f8898bd
   zh: 83b6d238bae29ce3
-/deepseek-harness/development:
+/herciniafix-for-deepseek-harness/development:
   en: 803ca2b11b497bed
   zh: 8b4071eb0e7783ef
-/deepseek-harness/citation:
-  en: 6704e9e5a8d49a91
-  zh: 85c9cdd8d56f8e9d
-/deepseek-harness/license:
+/herciniafix-for-deepseek-harness/citation:
+  en: b6b38a66dc48daa2
+  zh: 864257836f5106d0
+/herciniafix-for-deepseek-harness/license:
   en: 926995344fc1c72b
   zh: c92fab5abf85932f

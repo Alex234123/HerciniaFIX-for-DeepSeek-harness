@@ -52,6 +52,8 @@ interface ProjectedBlockCache {
   readonly value: ToolCallBlock
 }
 
+const EMPTY_SUBCALLS: readonly ToolCallBlock[] = Object.freeze([])
+
 const projectedBlocks = new WeakMap<ToolCallBlock, ProjectedBlockCache>()
 
 function jsonArguments(value: unknown): string {
@@ -192,24 +194,36 @@ function locationStep(match: ConversationMatch): number {
 
 function acceptsEdge(state: ToolState, parent: string, child: string): boolean {
   if (parent === child || state.calls.parents.has(child)) return false
-  let cursor: string | undefined = parent
-  let parentDepth = 0
-  const ancestors = new Set<string>()
-  while (cursor !== undefined) {
-    if (cursor === child || ancestors.has(cursor)) return false
-    ancestors.add(cursor)
-    parentDepth++
-    cursor = state.calls.parents.get(cursor)
+  const childChildren = state.calls.children.get(child)
+  if (!state.calls.parents.has(parent) && (childChildren === undefined || childChildren.size === 0)) {
+    return true
   }
-  const pending = [{ callId: child, depth: 1 }]
-  const descendants = new Set<string>()
+  let parentDepth = 0
+  if (!state.calls.parents.has(parent)) {
+    parentDepth = 1
+  } else {
+    let cursor: string | undefined = parent
+    const ancestors = new Set<string>()
+    while (cursor !== undefined) {
+      if (cursor === child || ancestors.has(cursor)) return false
+      ancestors.add(cursor)
+      parentDepth++
+      cursor = state.calls.parents.get(cursor)
+    }
+  }
   let subtreeDepth = 0
-  for (const candidate of pending) {
-    if (descendants.has(candidate.callId)) return false
-    descendants.add(candidate.callId)
-    subtreeDepth = Math.max(subtreeDepth, candidate.depth)
-    for (const nested of state.calls.children.get(candidate.callId)?.values() ?? []) {
-      pending.push({ callId: nested.callId, depth: candidate.depth + 1 })
+  if (childChildren === undefined || childChildren.size === 0) {
+    subtreeDepth = 1
+  } else {
+    const pending = [{ callId: child, depth: 1 }]
+    const descendants = new Set<string>()
+    for (const candidate of pending) {
+      if (descendants.has(candidate.callId)) return false
+      descendants.add(candidate.callId)
+      subtreeDepth = Math.max(subtreeDepth, candidate.depth)
+      for (const nested of state.calls.children.get(candidate.callId)?.values() ?? []) {
+        pending.push({ callId: nested.callId, depth: candidate.depth + 1 })
+      }
     }
   }
   return parentDepth + subtreeDepth <= MAX_DEPTH
@@ -251,12 +265,29 @@ function projectBlock(
   depth = 1,
 ): ToolCallBlock {
   if (!('kind' in block) && block.phase === 'preparing') return block
-  if (visited.has(block.callId) || depth > MAX_DEPTH) return { ...block, subCalls: [] }
-  const nextVisited = new Set(visited)
-  nextVisited.add(block.callId)
+  if (visited.has(block.callId) || depth > MAX_DEPTH) return { ...block, subCalls: EMPTY_SUBCALLS }
   const attached = state.calls.children.get(block.callId)
-  const children = (attached === undefined ? block.subCalls : [...attached.values()])
-    .map(child => projectBlock(child, state, interruptedAt, nextVisited, depth + 1))
+  let children: readonly ToolCallBlock[]
+  if ((attached === undefined && block.subCalls.length === 0) || attached?.size === 0) {
+    children = EMPTY_SUBCALLS
+  } else {
+    visited.add(block.callId)
+    try {
+      const projected: ToolCallBlock[] = []
+      if (attached === undefined) {
+        for (const child of block.subCalls) {
+          projected.push(projectBlock(child, state, interruptedAt, visited, depth + 1))
+        }
+      } else {
+        for (const child of attached.values()) {
+          projected.push(projectBlock(child, state, interruptedAt, visited, depth + 1))
+        }
+      }
+      children = projected
+    } finally {
+      visited.delete(block.callId)
+    }
+  }
   const interruptionSeq = 'kind' in block ? undefined : interruptedAt?.seq
   const interruptionTime = 'kind' in block ? undefined : interruptedAt?.time
   const cached = projectedBlocks.get(block)

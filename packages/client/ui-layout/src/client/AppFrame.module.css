@@ -62,6 +62,13 @@
   min-width: 0;
   overflow: hidden;
   background: var(--dsw-specific-sidebar-fill);
+  background-image: linear-gradient(
+    to bottom,
+    var(--dsw-specific-sidebar-wash-top),
+    var(--dsw-specific-sidebar-wash-top-clear) 38%,
+    var(--dsw-specific-sidebar-wash-bottom-clear) 70%,
+    var(--dsw-specific-sidebar-wash-bottom)
+  );
   border-right: 0.5px solid var(--dsw-alias-border-l3);
 }
 
@@ -167,6 +174,10 @@
    solid grey, so the thin tint and washes read washed-out over it. Replace
    them with a 90%-opaque fill of the same token in both themes. */
 @media (prefers-reduced-transparency: reduce) {
+  .sidebarCol {
+    background-image: none;
+  }
+
   :global([data-platform='darwin']) .frame:not([data-sidebar-drawer]) .sidebarCol {
     background:
       linear-gradient(var(--dsh-sidebar-fullscreen-fill), var(--dsh-sidebar-fullscreen-fill)),
