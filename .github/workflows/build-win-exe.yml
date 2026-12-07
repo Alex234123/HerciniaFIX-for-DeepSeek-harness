@@ -39,7 +39,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Package Windows x64 (unsigned)
-        run: pnpm run package:desktop:win:x64:unsigned
+        run: |
+          Copy-Item -LiteralPath apps/desktop/.env.windows.example -Destination apps/desktop/.env.windows -Force
+          pnpm run package:desktop:win:x64:unsigned
 
       - name: Collect and upload .exe to GitHub Release
         env:
