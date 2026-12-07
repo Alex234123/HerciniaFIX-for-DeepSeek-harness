@@ -19,7 +19,7 @@ jobs:
     defaults:
       run:
         shell: pwsh
-        working-directory: s
+        working-directory: C:\b
     env:
       DSH_TELEMETRY_DISABLED: '1'
     steps:
@@ -28,6 +28,12 @@ jobs:
         with:
           ref: ${{ inputs.release_tag }}
           path: s
+
+      - name: Move workspace to short path C:\b
+        working-directory: ${{ github.workspace }}
+        run: |
+          if (Test-Path C:\b) { Remove-Item C:\b -Recurse -Force }
+          Move-Item -LiteralPath s -Destination C:\b
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v4
@@ -51,15 +57,7 @@ jobs:
             'DSH_DESKTOP_MANDATORY_UPDATE_CONFIG={"allowedAuthOrigins":["https://login.example.com"]}'
             'DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL=3'
           ) | Set-Content -LiteralPath apps/desktop/.env.windows -Encoding utf8
-          subst X: (Get-Location).Path
-          try {
-            Push-Location X:\
-            pnpm run package:desktop:win:x64:unsigned
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          } finally {
-            Pop-Location -ErrorAction SilentlyContinue
-            subst X: /D
-          }
+          pnpm run package:desktop:win:x64:unsigned
 
       - name: Collect and upload .exe to GitHub Release
         env:
