@@ -23,17 +23,11 @@ jobs:
     env:
       DSH_TELEMETRY_DISABLED: '1'
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.release_tag }}
-          path: s
-
-      - name: Move workspace to short path C:\b
-        working-directory: ${{ github.workspace }}
+      - name: Clone repository into C:\b
+        working-directory: C:\
         run: |
           if (Test-Path C:\b) { Remove-Item C:\b -Recurse -Force }
-          Move-Item -LiteralPath s -Destination C:\b
+          git clone --depth 1 --branch "${{ inputs.release_tag }}" "https://github.com/${{ github.repository }}.git" C:\b
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v4
