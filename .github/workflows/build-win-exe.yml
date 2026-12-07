@@ -51,7 +51,15 @@ jobs:
             'DSH_DESKTOP_MANDATORY_UPDATE_CONFIG={"allowedAuthOrigins":["https://login.example.com"]}'
             'DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL=3'
           ) | Set-Content -LiteralPath apps/desktop/.env.windows -Encoding utf8
-          pnpm run package:desktop:win:x64:unsigned
+          subst X: (Get-Location).Path
+          try {
+            Push-Location X:\
+            pnpm run package:desktop:win:x64:unsigned
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Pop-Location -ErrorAction SilentlyContinue
+            subst X: /D
+          }
 
       - name: Collect and upload .exe to GitHub Release
         env:
