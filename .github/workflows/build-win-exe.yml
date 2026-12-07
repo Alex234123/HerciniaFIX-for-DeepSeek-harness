@@ -40,7 +40,15 @@ jobs:
 
       - name: Package Windows x64 (unsigned)
         run: |
-          Copy-Item -LiteralPath apps/desktop/.env.windows.example -Destination apps/desktop/.env.windows -Force
+          @(
+            'DSH_DESKTOP_APP_ID=com.deepseek.dsh'
+            'DSH_DESKTOP_AUTO_UPDATE_ENV=test'
+            'DOWNLOAD_TEST_ORIGIN=https://example.invalid'
+            'DOWNLOAD_TEST_RELEASE_ID=0123456789abcdef0123456789abcdef'
+            'DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN=https://example.invalid'
+            'DSH_DESKTOP_MANDATORY_UPDATE_CONFIG={"allowedAuthOrigins":["https://login.example.com"]}'
+            'DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL=3'
+          ) | Set-Content -LiteralPath apps/desktop/.env.windows -Encoding utf8
           pnpm run package:desktop:win:x64:unsigned
 
       - name: Collect and upload .exe to GitHub Release
