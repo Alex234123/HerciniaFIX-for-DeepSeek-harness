@@ -1,0 +1,59 @@
+name: Build Windows x64 Installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Target GitHub Release tag to upload the .exe to'
+        type: string
+        default: 'v0.2.3-herciniafix.2'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-win-x64:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DSH_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup pnpm
+        run: npm install -g pnpm@11.28.5
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Package Windows x64 (unsigned)
+        run: pnpm run package:desktop:win:x64:unsigned
+
+      - name: Collect and upload .exe to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $exe = Get-ChildItem -Path apps/desktop -Recurse -Filter "*setup*.exe" |
+            Where-Object { $_.FullName -notmatch 'node_modules|win-unpacked' } |
+            Select-Object -First 1
+          if (-not $exe) {
+            throw "No setup .exe artifact found under apps/desktop"
+          }
+          $tag = "${{ inputs.release_tag }}"
+          $outExe = "HerciniaFIX-for-DeepSeek-harness-$tag-win-x64-setup.exe"
+          Copy-Item -LiteralPath $exe.FullName -Destination $outExe -Force
+          $hash = (Get-FileHash -LiteralPath $outExe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $outExe" | Out-File -FilePath "$outExe.sha256" -Encoding ascii -NoNewline
+          gh release upload $tag $outExe "$outExe.sha256" --clobber
