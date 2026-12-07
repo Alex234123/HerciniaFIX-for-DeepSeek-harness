@@ -57,8 +57,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $exe = Get-ChildItem -Path apps/desktop -Recurse -Filter "*setup*.exe" |
-            Where-Object { $_.FullName -notmatch 'node_modules|win-unpacked' } |
+          $exe = Get-ChildItem -Path apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts -Filter "*win-x64*.exe" |
             Select-Object -First 1
           if (-not $exe) {
             throw "No setup .exe artifact found under apps/desktop"
