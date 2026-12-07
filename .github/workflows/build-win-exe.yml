@@ -19,6 +19,7 @@ jobs:
     defaults:
       run:
         shell: pwsh
+        working-directory: s
     env:
       DSH_TELEMETRY_DISABLED: '1'
     steps:
@@ -26,6 +27,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.release_tag }}
+          path: s
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v4
